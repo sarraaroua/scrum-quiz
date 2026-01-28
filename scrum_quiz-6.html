@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Scrum Interactif</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #EC4899;
+            --secondary: #004E89;
+            --accent: #F7B801;
+            --bg: #0A1128;
+            --card: #1A2238;
+            --text: #F4F4F9;
+            --success: #06D6A0;
+            --error: #EF476F;
+        }
+
+        body {
+            font-family: 'Space Mono', monospace;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(236, 72, 153, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(0, 78, 137, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(247, 184, 1, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: -2px;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .quiz-card {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            border: 2px solid rgba(236, 72, 153, 0.2);
+            position: relative;
+            overflow: hidden;
+            animation: fadeIn 0.6s ease-out 0.3s both;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .quiz-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(236, 72, 153, 0.03) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            transition: width 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .question-number {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.9rem;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .question {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 35px;
+            color: var(--text);
+        }
+
+        .options {
+            display: grid;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px 25px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(236, 72, 153, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .option:hover {
+            border-color: var(--primary);
+            background: rgba(236, 72, 153, 0.1);
+            transform: translateX(5px);
+        }
+
+        .option:hover::before {
+            left: 100%;
+        }
+
+        .option.selected {
+            border-color: var(--accent);
+            background: rgba(247, 184, 1, 0.15);
+        }
+
+        .option.correct {
+            border-color: var(--success);
+            background: rgba(6, 214, 160, 0.15);
+            animation: pulse 0.6s;
+        }
+
+        .option.incorrect {
+            border-color: var(--error);
+            background: rgba(239, 71, 111, 0.15);
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .option.disabled {
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .option-letter {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .option.correct .option-letter {
+            background: var(--success);
+        }
+
+        .option.incorrect .option-letter {
+            background: var(--error);
+        }
+
+        .option-text {
+            flex: 1;
+            font-size: 1.05rem;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: var(--bg);
+            border: none;
+            padding: 18px 40px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Space Mono', monospace;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(236, 72, 153, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 1rem;
+            line-height: 1.6;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .feedback.correct {
+            background: rgba(6, 214, 160, 0.15);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+
+        .feedback.incorrect {
+            background: rgba(239, 71, 111, 0.15);
+            border: 2px solid var(--error);
+            color: var(--error);
+        }
+
+        .results {
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .score-display {
+            font-family: 'Syne', sans-serif;
+            font-size: 5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 30px 0;
+            line-height: 1;
+        }
+
+        .score-message {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            color: var(--text);
+        }
+
+        .score-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+
+        .score-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .score-item-value {
+            font-family: 'Syne', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .score-item-label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.8;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            .quiz-card {
+                padding: 25px 20px;
+            }
+
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .question {
+                font-size: 1.3rem;
+            }
+
+            .score-display {
+                font-size: 3.5rem;
+            }
+        }
+
+        /* QR Code Styles */
+        .qr-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--card);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .qr-container:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(236, 72, 153, 0.4);
+        }
+
+        .qr-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 10px;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #qrcode {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        #qrcode canvas,
+        #qrcode img {
+            border-radius: 5px;
+        }
+
+        .qr-url {
+            margin-top: 10px;
+            font-size: 0.7rem;
+            text-align: center;
+            color: var(--accent);
+            word-break: break-all;
+            font-family: 'Space Mono', monospace;
+        }
+
+        @media (max-width: 768px) {
+            .qr-container {
+                bottom: 10px;
+                right: 10px;
+                padding: 15px;
+            }
+
+            .qr-title {
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>SCRUM QUIZ</h1>
+            <div class="subtitle">Testez vos connaissances</div>
+        </header>
+
+        <div class="quiz-card">
+            <div id="quiz-content">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress"></div>
+                </div>
+
+                <div class="question-number" id="question-number"></div>
+                <div class="question" id="question"></div>
+                
+                <div class="options" id="options"></div>
+                
+                <div id="feedback" class="feedback hidden"></div>
+                
+                <button class="btn" id="next-btn" disabled>Suivant</button>
+            </div>
+
+            <div id="results" class="results hidden">
+                <h2 style="font-family: 'Syne', sans-serif; font-size: 2rem; margin-bottom: 20px;">Quiz Terminé ! 🎉</h2>
+                <div class="score-display" id="final-score"></div>
+                <div class="score-message" id="score-message"></div>
+                
+                <div class="score-details">
+                    <div class="score-item">
+                        <div class="score-item-value" id="correct-answers"></div>
+                        <div class="score-item-label">Bonnes réponses</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-item-value" id="incorrect-answers"></div>
+                        <div class="score-item-label">Mauvaises réponses</div>
+                    </div>
+                    <div class="score-item">
+                        <div class="score-item-value" id="total-questions"></div>
+                        <div class="score-item-label">Total de questions</div>
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="location.reload()">Recommencer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Code Container -->
+    <div class="qr-container">
+        <div class="qr-title">📱 Partager ce jeu</div>
+        <div id="qrcode"></div>
+        <div class="qr-url" id="current-url"></div>
+    </div>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        const quizData = [
+            {
+                question: "Quelle est la durée maximale recommandée pour un Sprint ?",
+                options: ["1 semaine", "2 semaines", "4 semaines", "6 semaines"],
+                correct: 2,
+                explanation: "La durée maximale recommandée pour un Sprint est de 4 semaines (1 mois). Les Sprints plus courts permettent une meilleure adaptation."
+            },
+            {
+                question: "Qui est responsable de maximiser la valeur du produit ?",
+                options: ["Le Scrum Master", "Le Product Owner", "L'équipe de développement", "Les parties prenantes"],
+                correct: 1,
+                explanation: "Le Product Owner est responsable de maximiser la valeur du produit et de gérer le Product Backlog."
+            },
+            {
+                question: "Quel événement Scrum permet d'inspecter le Sprint et de planifier des améliorations ?",
+                options: ["Daily Scrum", "Sprint Planning", "Sprint Review", "Sprint Retrospective"],
+                correct: 3,
+                explanation: "La Sprint Retrospective est l'occasion pour l'équipe Scrum d'inspecter le processus et de créer un plan d'amélioration."
+            },
+            {
+                question: "Combien de personnes composent idéalement une équipe Scrum (développeurs) ?",
+                options: ["3 à 5", "3 à 9", "5 à 10", "10 à 15"],
+                correct: 1,
+                explanation: "Une équipe de développement Scrum compte généralement entre 3 et 9 personnes pour maintenir l'agilité et la communication."
+            },
+            {
+                question: "Quel est le rôle principal du Scrum Master ?",
+                options: ["Gérer l'équipe", "Servir et faciliter", "Développer le produit", "Définir les exigences"],
+                correct: 1,
+                explanation: "Le Scrum Master est un servant-leader qui facilite Scrum et aide l'équipe et l'organisation à comprendre et appliquer Scrum."
+            },
+            {
+                question: "Quelle est la durée maximale du Daily Scrum ?",
+                options: ["5 minutes", "15 minutes", "30 minutes", "1 heure"],
+                correct: 1,
+                explanation: "Le Daily Scrum est un événement limité à 15 minutes pour synchroniser l'équipe et planifier les 24 prochaines heures."
+            },
+            {
+                question: "Qui peut annuler un Sprint ?",
+                options: ["Le Scrum Master", "Le Product Owner", "L'équipe de développement", "Les parties prenantes"],
+                correct: 1,
+                explanation: "Seul le Product Owner a l'autorité d'annuler un Sprint si l'objectif devient obsolète."
+            },
+            {
+                question: "Qu'est-ce que l'Incrément en Scrum ?",
+                options: ["Le plan du Sprint", "La somme des éléments du Backlog complétés", "Le rapport d'avancement", "La réunion quotidienne"],
+                correct: 1,
+                explanation: "L'Incrément est la somme de tous les éléments du Product Backlog complétés pendant un Sprint et tous les Sprints précédents."
+            },
+            {
+                question: "Quelle est la durée maximale du Sprint Planning pour un Sprint de 4 semaines ?",
+                options: ["2 heures", "4 heures", "6 heures", "8 heures"],
+                correct: 3,
+                explanation: "Le Sprint Planning est limité à 8 heures pour un Sprint d'un mois. Pour des Sprints plus courts, l'événement est proportionnellement plus court."
+            },
+            {
+                question: "Qu'est-ce que la Définition de 'Fini' (Definition of Done) ?",
+                options: ["La liste des tâches", "Les critères de qualité", "Le planning du Sprint", "Le burndown chart"],
+                correct: 1,
+                explanation: "La Definition of Done est une compréhension partagée des critères que doit respecter le travail pour être considéré comme complet."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedAnswer = null;
+
+        const questionNumberEl = document.getElementById('question-number');
+        const questionEl = document.getElementById('question');
+        const optionsEl = document.getElementById('options');
+        const nextBtn = document.getElementById('next-btn');
+        const feedbackEl = document.getElementById('feedback');
+        const progressEl = document.getElementById('progress');
+        const quizContent = document.getElementById('quiz-content');
+        const resultsEl = document.getElementById('results');
+
+        function loadQuestion() {
+            const data = quizData[currentQuestion];
+            questionNumberEl.textContent = `Question ${currentQuestion + 1} / ${quizData.length}`;
+            questionEl.textContent = data.question;
+            
+            optionsEl.innerHTML = '';
+            data.options.forEach((option, index) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.innerHTML = `
+                    <div class="option-label">
+                        <div class="option-letter">${String.fromCharCode(65 + index)}</div>
+                        <div class="option-text">${option}</div>
+                    </div>
+                `;
+                div.onclick = () => selectAnswer(index, div);
+                optionsEl.appendChild(div);
+            });
+
+            feedbackEl.classList.add('hidden');
+            nextBtn.disabled = true;
+            selectedAnswer = null;
+
+            updateProgress();
+        }
+
+        function selectAnswer(index, element) {
+            if (selectedAnswer !== null) return;
+
+            selectedAnswer = index;
+            const data = quizData[currentQuestion];
+            const options = optionsEl.querySelectorAll('.option');
+
+            options.forEach(opt => opt.classList.add('disabled'));
+            
+            if (index === data.correct) {
+                element.classList.add('correct');
+                score++;
+                feedbackEl.className = 'feedback correct';
+                feedbackEl.innerHTML = `<strong>✓ Correct !</strong> ${data.explanation}`;
+            } else {
+                element.classList.add('incorrect');
+                options[data.correct].classList.add('correct');
+                feedbackEl.className = 'feedback incorrect';
+                feedbackEl.innerHTML = `<strong>✗ Incorrect.</strong> ${data.explanation}`;
+            }
+
+            feedbackEl.classList.remove('hidden');
+            nextBtn.disabled = false;
+        }
+
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / quizData.length) * 100;
+            progressEl.style.width = progress + '%';
+        }
+
+        nextBtn.onclick = () => {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        };
+
+        function showResults() {
+            quizContent.classList.add('hidden');
+            resultsEl.classList.remove('hidden');
+
+            const percentage = Math.round((score / quizData.length) * 100);
+            document.getElementById('final-score').textContent = percentage + '%';
+            document.getElementById('correct-answers').textContent = score;
+            document.getElementById('incorrect-answers').textContent = quizData.length - score;
+            document.getElementById('total-questions').textContent = quizData.length;
+
+            let message = '';
+            if (percentage >= 90) {
+                message = 'Excellent ! Vous maîtrisez parfaitement Scrum ! 🏆';
+            } else if (percentage >= 70) {
+                message = 'Très bien ! Vous avez de solides connaissances en Scrum ! 👏';
+            } else if (percentage >= 50) {
+                message = 'Pas mal ! Continuez à vous former sur Scrum ! 📚';
+            } else {
+                message = 'Continuez à apprendre ! Scrum nécessite de la pratique ! 💪';
+            }
+            document.getElementById('score-message').textContent = message;
+        }
+
+        loadQuestion();
+
+        // Generate QR Code
+        window.addEventListener('load', function() {
+            const currentUrl = window.location.href;
+            document.getElementById('current-url').textContent = currentUrl;
+            
+            new QRCode(document.getElementById('qrcode'), {
+                text: currentUrl,
+                width: 128,
+                height: 128,
+                colorDark: '#0A1128',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        });
+    </script>
+</body>
+</html>
